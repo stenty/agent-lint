@@ -10,6 +10,7 @@
 
 ```powershell
 uv tool install git+https://github.com/stenty/agent-lint.git
+uv tool install pre-commit
 ```
 
 安装完成后，任意目录都可直接运行 `agent-lint`。以后规则有更新时，只需执行：
