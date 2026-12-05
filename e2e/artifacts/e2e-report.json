@@ -1,0 +1,81 @@
+{
+  "status": "PASS",
+  "failures": [],
+  "runs": [
+    {
+      "case": "compliant_check",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "exit_code": 0,
+      "rule_ids": []
+    },
+    {
+      "case": "compliant_accept",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --accept --json",
+      "exit_code": 0,
+      "rule_ids": []
+    },
+    {
+      "case": "compliant_init",
+      "command": "uv run --project D:\\Code\\lint agent-lint init .",
+      "exit_code": 0,
+      "rule_ids": []
+    },
+    {
+      "case": "compliant_init_no_overwrite",
+      "command": "uv run --project D:\\Code\\lint agent-lint init .",
+      "exit_code": 0,
+      "rule_ids": []
+    },
+    {
+      "case": "compliant_init_force",
+      "command": "uv run --project D:\\Code\\lint agent-lint init . --force",
+      "exit_code": 0,
+      "rule_ids": []
+    },
+    {
+      "case": "compliant_after_init",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --accept --json",
+      "exit_code": 0,
+      "rule_ids": []
+    },
+    {
+      "case": "warning_check",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "exit_code": 0,
+      "rule_ids": [
+        "COMPLEX001",
+        "DOC001",
+        "DOC002"
+      ]
+    },
+    {
+      "case": "violating_accept",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --accept --json",
+      "exit_code": 1,
+      "rule_ids": [
+        "ACC001",
+        "ACC002",
+        "ACC003",
+        "AI001",
+        "AI002",
+        "AI003",
+        "ENC001",
+        "GIT001",
+        "NOCMT001",
+        "NOHASH001",
+        "RUFF001",
+        "SEC001",
+        "TEST001",
+        "UV001"
+      ]
+    },
+    {
+      "case": "self_check",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "exit_code": 0,
+      "rule_ids": [
+        "DOC001"
+      ]
+    }
+  ]
+}

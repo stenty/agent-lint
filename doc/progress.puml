@@ -1,0 +1,44 @@
+@startuml
+title agent-lint 项目阶段一进度图
+
+skinparam backgroundColor #FFFFFF
+skinparam state {
+  BackgroundColor #EEF7EE
+  BorderColor #2E7D32
+  FontColor #1B5E20
+}
+
+[*] --> S1 : 启动需求讨论
+
+state "1. Lint 科普与规则分析 [已完成]" as S1 {
+  S1 : 产出 doc/what-is-lint.md
+  S1 : 梳理 AGENTS.md 17 条规则与补充项
+}
+
+state "2. 规划与规则定稿 [已完成]" as S2 {
+  S2 : 产出 doc/plan-agent-lint.md
+  S2 : 划分 14 条 Error 与 3 条 Warning
+  S2 : 定稿精简版 9 条 AGENTS.md
+}
+
+state "3. 执行端落地 (agy / gemini-4-hydrogen-high) [已完成]" as S3 {
+  S3 : 初始化 Git 与 uv 工程骨架
+  S3 : 实现 agent-lint CLI 与全套规则模块
+  S3 : 更新 AGENTS.md 为 9 条核心原则
+  S3 : 实现 e2e/run_e2e.py 并产出验证工件
+  S3 : 输出费曼汇报 doc/report-stage1.md
+}
+
+state "4. 评审复验与验收归档 [已完成]" as S4 {
+  S4 : 修复 E2E 夹具转义与 pre-commit 复用入口
+  S4 : 9/9 端到端用例 PASS
+  S4 : agent-lint check . --accept 零 Error 通过
+  S4 : 保存本进度图 doc/progress.puml
+}
+
+S1 --> S2 : 用户拍板规则边界
+S2 --> S3 : 规划与执行分离下发
+S3 --> S4 : 复核修正并终验
+S4 --> [*]
+
+@enduml
