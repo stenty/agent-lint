@@ -1,5 +1,3 @@
-"""Cross-language comment prohibition checks (NOCMT001)."""
-
 import io
 import tokenize
 
@@ -29,20 +27,25 @@ SQL_SUFFIXES = {".sql"}
 MARKUP_SUFFIXES = {".html", ".xml", ".vue", ".svelte"}
 
 
+def _is_why_comment(body: str) -> bool:
+    cleaned = body.strip()
+    if not cleaned.startswith("WHY:"):
+        return False
+    return bool(cleaned[4:].strip())
+
+
 def _comment_violation(rel: str, line: int) -> Violation:
-    """Create a standard NOCMT001 violation."""
     return Violation(
         "NOCMT001",
         "ERROR",
         rel,
         line,
         "禁止在源码文件中编写普通注释",
-        "删除注释；Python 接口说明请改用 docstring",
+        "删除普通注释；仅在阐明设计动因时保留 WHY: 注释",
     )
 
 
 def _scan_python_comments(text: str, rel: str) -> list[Violation]:
-    """Scan Python source using stdlib tokenize, preserving docstrings and line-1 shebang."""
     violations: list[Violation] = []
     try:
         tokens = tokenize.generate_tokens(io.StringIO(text).readline)
@@ -51,6 +54,8 @@ def _scan_python_comments(text: str, rel: str) -> list[Violation]:
                 continue
             if tok.start[0] == 1 and tok.string.startswith("#!"):
                 continue
+            if _is_why_comment(tok.string.lstrip("#")):
+                continue
             violations.append(_comment_violation(rel, tok.start[0]))
     except (tokenize.TokenError, IndentationError):
         return violations
@@ -58,7 +63,6 @@ def _scan_python_comments(text: str, rel: str) -> list[Violation]:
 
 
 def _advance_quoted(text: str, start: int, quote: str, line: int, escape_char: str | None) -> tuple[int, int]:
-    """Advance index past a quoted literal, tracking line count."""
     idx = start + 1
     length = len(text)
     while idx < length:
@@ -77,13 +81,11 @@ def _advance_quoted(text: str, start: int, quote: str, line: int, escape_char: s
 
 
 def _advance_line_comment(text: str, start: int) -> int:
-    """Advance index to the end of a single-line comment."""
     newline = text.find("\n", start)
     return len(text) if newline == -1 else newline
 
 
 def _advance_block_comment(text: str, start: int, line: int, end_token: str) -> tuple[int, int]:
-    """Advance index past a block comment, tracking newlines."""
     end_idx = text.find(end_token, start)
     if end_idx == -1:
         return len(text), line + text[start:].count("\n")
@@ -92,7 +94,6 @@ def _advance_block_comment(text: str, start: int, line: int, end_token: str) -> 
 
 
 def _scan_c_style(text: str, rel: str) -> list[Violation]:
-    """Scan C/JS/TS/Go/Rust/Java-family source for // and /* */ comments."""
     violations: list[Violation] = []
     idx = 0
     line = 1
@@ -105,18 +106,24 @@ def _scan_c_style(text: str, rel: str) -> list[Violation]:
         elif ch in {"'", '"', "`"}:
             idx, line = _advance_quoted(text, idx, ch, line, "\\")
         elif text.startswith("//", idx):
-            violations.append(_comment_violation(rel, line))
-            idx = _advance_line_comment(text, idx + 2)
+            end = _advance_line_comment(text, idx + 2)
+            if not _is_why_comment(text[idx + 2 : end]):
+                violations.append(_comment_violation(rel, line))
+            idx = end
         elif text.startswith("/*", idx):
-            violations.append(_comment_violation(rel, line))
-            idx, line = _advance_block_comment(text, idx + 2, line, "*/")
+            finish, next_line = _advance_block_comment(text, idx + 2, line, "*/")
+            raw_body = text[idx + 2 : finish]
+            if raw_body.endswith("*/"):
+                raw_body = raw_body[:-2]
+            if not _is_why_comment(raw_body):
+                violations.append(_comment_violation(rel, line))
+            idx, line = finish, next_line
         else:
             idx += 1
     return violations
 
 
 def _scan_hash_style(text: str, rel: str, suffix: str) -> list[Violation]:
-    """Scan shell/PowerShell/Ruby/R source for # comments, preserving line-1 shebang."""
     violations: list[Violation] = []
     idx = 0
     line = 1
@@ -136,16 +143,16 @@ def _scan_hash_style(text: str, rel: str, suffix: str) -> list[Violation]:
             if is_shell_len:
                 idx += 1
                 continue
-            if not is_shebang:
+            end = _advance_line_comment(text, idx + 1)
+            if not is_shebang and not _is_why_comment(text[idx + 1 : end]):
                 violations.append(_comment_violation(rel, line))
-            idx = _advance_line_comment(text, idx + 1)
+            idx = end
         else:
             idx += 1
     return violations
 
 
 def _scan_sql(text: str, rel: str) -> list[Violation]:
-    """Scan SQL source for -- and /* */ comments outside string literals."""
     violations: list[Violation] = []
     idx = 0
     line = 1
@@ -158,18 +165,24 @@ def _scan_sql(text: str, rel: str) -> list[Violation]:
         elif ch in {"'", '"'}:
             idx, line = _advance_quoted(text, idx, ch, line, None)
         elif text.startswith("--", idx):
-            violations.append(_comment_violation(rel, line))
-            idx = _advance_line_comment(text, idx + 2)
+            end = _advance_line_comment(text, idx + 2)
+            if not _is_why_comment(text[idx + 2 : end]):
+                violations.append(_comment_violation(rel, line))
+            idx = end
         elif text.startswith("/*", idx):
-            violations.append(_comment_violation(rel, line))
-            idx, line = _advance_block_comment(text, idx + 2, line, "*/")
+            finish, next_line = _advance_block_comment(text, idx + 2, line, "*/")
+            raw_body = text[idx + 2 : finish]
+            if raw_body.endswith("*/"):
+                raw_body = raw_body[:-2]
+            if not _is_why_comment(raw_body):
+                violations.append(_comment_violation(rel, line))
+            idx, line = finish, next_line
         else:
             idx += 1
     return violations
 
 
 def _scan_markup(text: str, rel: str) -> list[Violation]:
-    """Scan HTML/XML/Vue/Svelte source for <!-- --> comments."""
     violations: list[Violation] = []
     idx = 0
     line = 1
@@ -178,13 +191,17 @@ def _scan_markup(text: str, rel: str) -> list[Violation]:
         if found == -1:
             break
         line += text[idx:found].count("\n")
-        violations.append(_comment_violation(rel, line))
-        idx, line = _advance_block_comment(text, found + 4, line, "-->")
+        finish, next_line = _advance_block_comment(text, found + 4, line, "-->")
+        raw_body = text[found + 4 : finish]
+        if raw_body.endswith("-->"):
+            raw_body = raw_body[:-3]
+        if not _is_why_comment(raw_body):
+            violations.append(_comment_violation(rel, line))
+        idx, line = finish, next_line
     return violations
 
 
 def run_comment_rules(ctx: ScanContext) -> list[Violation]:
-    """Run NOCMT001 across all supported source file extensions."""
     violations: list[Violation] = []
     for file_path, text in ctx.text_cache.items():
         rel = ctx.rel_paths[file_path]

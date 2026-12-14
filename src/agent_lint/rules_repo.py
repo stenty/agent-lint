@@ -1,5 +1,3 @@
-"""Repository-level checks: uv, git hygiene, secrets, conflict markers, and config syntax."""
-
 import json
 import re
 import subprocess
@@ -7,7 +5,17 @@ import tomllib
 from pathlib import Path
 
 from agent_lint.models import ScanContext, Violation
+from agent_lint.runner import SOURCE_EXTENSIONS
 
+PYTHON_PROJECT_MARKERS = (
+    "pyproject.toml",
+    "setup.py",
+    "setup.cfg",
+    "requirements.txt",
+    "Pipfile",
+    "poetry.lock",
+    "environment.yml",
+)
 FORBIDDEN_UV_FILES = {"requirements.txt", "Pipfile", "poetry.lock", "environment.yml"}
 SCRIPT_CONFIG_SUFFIXES = {".sh", ".ps1", ".yml", ".yaml"}
 UV_FORBIDDEN_CMD_RE = re.compile(r"(?i)\b(?:pip\s+install|poetry\s+|conda\s+|python(?:3)?\s+-m\s+venv)\b")
@@ -29,7 +37,6 @@ SECRET_RE = re.compile(
 
 
 def _check_uv_script(text: str, rel: str) -> list[Violation]:
-    """Scan a script or CI file for forbidden non-uv Python commands."""
     violations: list[Violation] = []
     for idx, line in enumerate(text.splitlines(), start=1):
         match = UV_FORBIDDEN_CMD_RE.search(line)
@@ -47,9 +54,18 @@ def _check_uv_script(text: str, rel: str) -> list[Violation]:
     return violations
 
 
+def _is_python_primary_project(ctx: ScanContext) -> bool:
+    if any((ctx.root / name).is_file() for name in PYTHON_PROJECT_MARKERS):
+        return True
+    py_count = len(ctx.py_files)
+    if py_count == 0:
+        return False
+    total_src = sum(1 for p in ctx.all_files if p.suffix.lower() in SOURCE_EXTENSIONS)
+    return py_count * 2 >= total_src
+
+
 def _check_uv(ctx: ScanContext) -> list[Violation]:
-    """Enforce uv usage when Python files exist in the repository."""
-    if not ctx.py_files:
+    if not _is_python_primary_project(ctx):
         return []
     violations: list[Violation] = []
     if not (ctx.root / "pyproject.toml").is_file():
@@ -95,7 +111,6 @@ def _check_uv(ctx: ScanContext) -> list[Violation]:
 
 
 def _is_forbidden_tracked_path(tracked: str) -> bool:
-    """Return True if a git-tracked path belongs to venv, cache, .env, or .pyc."""
     parts = Path(tracked).parts
     if ".venv" in parts or "__pycache__" in parts:
         return True
@@ -105,7 +120,6 @@ def _is_forbidden_tracked_path(tracked: str) -> bool:
 
 
 def _check_git(ctx: ScanContext) -> list[Violation]:
-    """Verify .git, .gitignore, and absence of tracked artifacts/secrets."""
     violations: list[Violation] = []
     has_git = (ctx.root / ".git").exists()
     if not has_git:
@@ -157,7 +171,6 @@ def _check_git(ctx: ScanContext) -> list[Violation]:
 
 
 def _check_conflicts_and_secrets(ctx: ScanContext) -> list[Violation]:
-    """Scan decoded text files for Git merge conflict markers and secret prefixes."""
     violations: list[Violation] = []
     for file_path, text in ctx.text_cache.items():
         rel = ctx.rel_paths[file_path]
@@ -175,7 +188,6 @@ def _check_conflicts_and_secrets(ctx: ScanContext) -> list[Violation]:
 
 
 def _scan_yaml_line(stripped: str, square: int, curly: int) -> tuple[int, int, str | None]:
-    """Scan a single YAML line for quote closure and bracket balance."""
     in_single = False
     in_double = False
     escaped = False
@@ -203,7 +215,6 @@ def _scan_yaml_line(stripped: str, square: int, curly: int) -> tuple[int, int, s
 
 
 def _scan_yaml_brackets_and_quotes(text: str) -> tuple[int, str | None]:
-    """Validate basic YAML indentation, quotes, and bracket pairing."""
     square = 0
     curly = 0
     for idx, line in enumerate(text.splitlines(), start=1):
@@ -221,7 +232,6 @@ def _scan_yaml_brackets_and_quotes(text: str) -> tuple[int, str | None]:
 
 
 def _validate_yaml(text: str) -> tuple[int, str | None]:
-    """Validate YAML with PyYAML if installed, otherwise use simple structural validator."""
     try:
         import yaml
     except ImportError:
@@ -236,7 +246,6 @@ def _validate_yaml(text: str) -> tuple[int, str | None]:
 
 
 def _check_configs(ctx: ScanContext) -> list[Violation]:
-    """Validate JSON, TOML, and YAML configuration syntax."""
     violations = list(ctx.encoding_errors)
     for file_path, text in ctx.text_cache.items():
         rel = ctx.rel_paths[file_path]
@@ -261,7 +270,6 @@ def _check_configs(ctx: ScanContext) -> list[Violation]:
 
 
 def run_repo_rules(ctx: ScanContext) -> list[Violation]:
-    """Run all repository-level lint checks."""
     violations: list[Violation] = []
     violations.extend(_check_uv(ctx))
     violations.extend(_check_git(ctx))

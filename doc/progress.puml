@@ -1,5 +1,5 @@
 @startuml
-title agent-lint 项目阶段一进度图
+title agent-lint 项目进度图（阶段一至阶段二收尾）
 
 skinparam backgroundColor #FFFFFF
 skinparam state {
@@ -8,37 +8,37 @@ skinparam state {
   FontColor #1B5E20
 }
 
-[*] --> S1 : 启动需求讨论
+[*] --> S1 : 启动项目
 
-state "1. Lint 科普与规则分析 [已完成]" as S1 {
-  S1 : 产出 doc/what-is-lint.md
-  S1 : 梳理 AGENTS.md 17 条规则与补充项
+state "1. 阶段一：基础工具与根指令建设 [已完成]" as S1 {
+  S1 : 产出 doc/what-is-lint.md 与 doc/plan-agent-lint.md
+  S1 : 实现 agent-lint CLI、pre-commit/CI 模板与 E2E 工件
+  S1 : 建仓 stenty/agent-lint 并推送 README.md
 }
 
-state "2. 规划与规则定稿 [已完成]" as S2 {
-  S2 : 产出 doc/plan-agent-lint.md
-  S2 : 划分 14 条 Error 与 3 条 Warning
-  S2 : 定稿精简版 9 条 AGENTS.md
+state "2. 阶段二规划：整合 amend00.md 与跨语言需求 [已完成]" as S2 {
+  S2 : 产出 doc/plan-stage2.md
+  S2 : 确认 UV001、NOMOCK001、NOCMT001、PARAM001、DOC003/004
+  S2 : 定稿 12 条 AGENTS.md（含显式开启并复用执行 pane 规则）
 }
 
-state "3. 执行端落地 (agy / gemini-4-hydrogen-high) [已完成]" as S3 {
-  S3 : 初始化 Git 与 uv 工程骨架
-  S3 : 实现 agent-lint CLI 与全套规则模块
-  S3 : 更新 AGENTS.md 为 9 条核心原则
-  S3 : 实现 e2e/run_e2e.py 并产出验证工件
-  S3 : 输出费曼汇报 doc/report-stage1.md
+state "3. 阶段二执行：Herdr 新 pane wM:p3 (executor) [已完成]" as S3 {
+  S3 : 显式右侧分屏 wM:p3 启动 agy (gemini-4-hydrogen-high / high)
+  S3 : 改造规则模块并清理仓库全部 docstring 与内部默认参数
+  S3 : 更新 AGENTS.md、README.md、Public CI 模板与 e2e/run_e2e.py
+  S3 : 归档 doc/amend00.md 并输出阶段二报告 doc/report-stage2.md
 }
 
-state "4. 评审复验与验收归档 [已完成]" as S4 {
-  S4 : 修复 E2E 夹具转义与 pre-commit 复用入口
-  S4 : 9/9 端到端用例 PASS
-  S4 : agent-lint check . --accept 零 Error 通过
-  S4 : 保存本进度图 doc/progress.puml
+state "4. 阶段二验收、发布与收尾 [已完成]" as S4 {
+  S4 : 11/11 端到端用例 PASS，agent-lint check . --accept 零 Error
+  S4 : 全局规则写入 ~/.gemini/GEMINI.md
+  S4 : 推送公开仓库 stenty/agent-lint 并升级本机全局 agent-lint
+  S4 : 关闭执行 pane wM:p3 并更新本进度图 doc/progress.puml
 }
 
-S1 --> S2 : 用户拍板规则边界
-S2 --> S3 : 规划与执行分离下发
-S3 --> S4 : 复核修正并终验
+S1 --> S2 : 新增 amend00.md 与非 Python 复用需求
+S2 --> S3 : 通过 Herdr 显式新开并复用 pane wM:p3
+S3 --> S4 : 独立复验、发布与环境清理
 S4 --> [*]
 
 @enduml

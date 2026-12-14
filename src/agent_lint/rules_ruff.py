@@ -1,5 +1,3 @@
-"""Ruff integration for RUFF001 (error) and COMPLEX001 C901 (warning)."""
-
 import json
 import os
 import shutil
@@ -11,7 +9,6 @@ from agent_lint.models import ScanContext, Violation
 
 
 def _find_ruff_bin() -> str | None:
-    """Locate the ruff executable in the current Python environment or PATH."""
     exe_name = "ruff.exe" if os.name == "nt" else "ruff"
     sibling = Path(sys.executable).resolve().with_name(exe_name)
     if sibling.is_file():
@@ -20,7 +17,6 @@ def _find_ruff_bin() -> str | None:
 
 
 def _to_rel_posix(raw_path: str, root: Path) -> str:
-    """Convert a file path reported by ruff into a repository-relative POSIX path."""
     candidate = Path(raw_path)
     if not candidate.is_absolute():
         candidate = (root / candidate).resolve()
@@ -33,7 +29,6 @@ def _to_rel_posix(raw_path: str, root: Path) -> str:
 
 
 def _run_ruff_check(ruff_bin: str, config_path: Path, root: Path) -> list[Violation]:
-    """Run ruff lint check and translate JSON diagnostics into Violations."""
     proc = subprocess.run(
         [ruff_bin, "check", "--config", str(config_path), "--output-format", "json", "--no-cache", "."],
         cwd=root,
@@ -75,7 +70,6 @@ def _run_ruff_check(ruff_bin: str, config_path: Path, root: Path) -> list[Violat
 
 
 def _extract_unformatted_files(output: str, root: Path) -> list[str]:
-    """Extract unique relative paths from ruff format --check output."""
     files: list[str] = []
     seen: set[str] = set()
     for line in output.splitlines():
@@ -96,7 +90,6 @@ def _extract_unformatted_files(output: str, root: Path) -> list[str]:
 
 
 def _run_ruff_format_check(ruff_bin: str, config_path: Path, root: Path) -> list[Violation]:
-    """Run ruff format --check and report unformatted Python files."""
     proc = subprocess.run(
         [ruff_bin, "format", "--check", "--config", str(config_path), "--no-cache", "."],
         cwd=root,
@@ -136,7 +129,6 @@ def _run_ruff_format_check(ruff_bin: str, config_path: Path, root: Path) -> list
 
 
 def run_ruff_rules(ctx: ScanContext) -> list[Violation]:
-    """Run ruff lint and format checks when Python files exist."""
     if not ctx.py_files:
         return []
     ruff_bin = _find_ruff_bin()

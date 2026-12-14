@@ -1,12 +1,9 @@
-"""Acceptance-mode checks triggered by --accept (ACC001, ACC002, ACC003)."""
-
 from pathlib import Path
 
 from agent_lint.models import ScanContext, Violation
 
 
 def _check_e2e_artifacts(ctx: ScanContext) -> list[Violation]:
-    """Require e2e/ and at least one non-empty file under e2e/artifacts/."""
     e2e_dir = ctx.root / "e2e"
     artifacts_dir = e2e_dir / "artifacts"
     if not e2e_dir.is_dir() or not artifacts_dir.is_dir():
@@ -36,7 +33,6 @@ def _check_e2e_artifacts(ctx: ScanContext) -> list[Violation]:
 
 
 def _check_report_exists(ctx: ScanContext) -> list[Violation]:
-    """Require at least one non-empty report*.md in root or doc/."""
     for file_path in ctx.all_files:
         rel = ctx.rel_paths[file_path]
         parts = Path(rel).parts
@@ -55,14 +51,13 @@ def _check_report_exists(ctx: ScanContext) -> list[Violation]:
             "ERROR",
             "doc/report.md",
             1,
-            "根目录或 doc/ 下缺少非空的阶段费曼汇报 (report*.md)",
-            "编写通俗易懂的阶段费曼汇报",
+            "根目录或 doc/ 下缺少非空的阶段报告 (report*.md)",
+            "编写阶段报告并保存为 report.md 或 doc/report*.md",
         )
     ]
 
 
 def _is_valid_puml(text: str) -> bool:
-    """Verify balanced @startuml and @enduml tags."""
     depth = 0
     count = 0
     for raw_line in text.splitlines():
@@ -78,7 +73,6 @@ def _is_valid_puml(text: str) -> bool:
 
 
 def _check_puml_files(ctx: ScanContext) -> list[Violation]:
-    """Require at least one .puml file and validate closed @startuml/@enduml tags."""
     puml_files = [p for p in ctx.all_files if p.suffix.lower() == ".puml"]
     if not puml_files:
         return [
@@ -110,7 +104,6 @@ def _check_puml_files(ctx: ScanContext) -> list[Violation]:
 
 
 def run_accept_rules(ctx: ScanContext) -> list[Violation]:
-    """Run all --accept acceptance gate rules."""
     violations: list[Violation] = []
     violations.extend(_check_e2e_artifacts(ctx))
     violations.extend(_check_report_exists(ctx))

@@ -1,5 +1,3 @@
-"""CLI entry point for agent-lint check and init commands."""
-
 import argparse
 import json
 import sys
@@ -16,7 +14,6 @@ from agent_lint.runner import build_scan_context
 
 
 def _configure_stdio() -> None:
-    """Use UTF-8 for stdout and stderr on Windows consoles when supported."""
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if callable(reconfigure):
@@ -24,13 +21,11 @@ def _configure_stdio() -> None:
 
 
 def _sort_key(violation: Violation) -> tuple[int, str, int, str]:
-    """Sort errors before warnings, then by path, line, and rule ID."""
     level_rank = 0 if violation.level == "ERROR" else 1
     return (level_rank, violation.path, violation.line, violation.rule_id)
 
 
 def _cmd_check(target: Path, accept: bool, as_json: bool) -> int:
-    """Execute lint checks against target repository and emit report."""
     root = target.resolve()
     if not root.is_dir():
         print(f"[ERROR] CLI001 {target}:1 目标路径不存在或不是目录 | 建议: 传入有效的项目根目录", file=sys.stderr)
@@ -69,7 +64,6 @@ def _cmd_check(target: Path, accept: bool, as_json: bool) -> int:
 
 
 def _cmd_init(target: Path, force: bool) -> int:
-    """Generate reusable pre-commit and GitHub Actions workflow templates."""
     root = target.resolve()
     if not root.is_dir():
         print(f"Target directory does not exist: {target}", file=sys.stderr)
@@ -90,7 +84,6 @@ def _cmd_init(target: Path, force: bool) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    """Build CLI argument parser."""
     parser = argparse.ArgumentParser(prog="agent-lint", description="Reusable repository linter for AI agents.")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -106,7 +99,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI main entry point."""
     _configure_stdio()
     parser = _build_parser()
     args = parser.parse_args(argv)

@@ -1,5 +1,3 @@
-"""Repository file discovery and shared UTF-8 loading."""
-
 import os
 from pathlib import Path
 
@@ -66,12 +64,10 @@ SPECIAL_TEXT_NAMES = {"makefile", ".gitignore", ".env", ".python-version"}
 
 
 def _should_skip_dir(name: str) -> bool:
-    """Return True if directory should be skipped during traversal."""
     return name in SKIP_DIRS or name.endswith(".egg-info")
 
 
 def _is_text_target(path: Path) -> bool:
-    """Return True if path is a source, config, or doc file checked for encoding."""
     suffix = path.suffix.lower()
     if suffix in SOURCE_EXTENSIONS or suffix in CONFIG_DOC_EXTENSIONS:
         return True
@@ -79,7 +75,6 @@ def _is_text_target(path: Path) -> bool:
 
 
 def _load_text_file(path: Path, rel_path: str) -> tuple[str | None, Violation | None]:
-    """Read file bytes, validate UTF-8 without BOM, and return text plus any ENC001 error."""
     raw = path.read_bytes()
     has_bom = raw.startswith(b"\xef\xbb\xbf")
     payload = raw[3:] if has_bom else raw
@@ -107,7 +102,6 @@ def _load_text_file(path: Path, rel_path: str) -> tuple[str | None, Violation | 
 
 
 def build_scan_context(root: Path) -> ScanContext:
-    """Walk repository root and build shared ScanContext."""
     all_files: list[Path] = []
     rel_paths: dict[Path, str] = {}
     py_files: list[Path] = []

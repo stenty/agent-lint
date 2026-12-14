@@ -39,13 +39,31 @@
       "rule_ids": []
     },
     {
+      "case": "compliant_non_python_check",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "exit_code": 0,
+      "rule_ids": []
+    },
+    {
+      "case": "violating_non_python_check",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "exit_code": 1,
+      "rule_ids": [
+        "AI003",
+        "NOCMT001",
+        "NOMOCK001"
+      ]
+    },
+    {
       "case": "warning_check",
       "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
       "exit_code": 0,
       "rule_ids": [
         "COMPLEX001",
         "DOC001",
-        "DOC002"
+        "DOC002",
+        "DOC003",
+        "DOC004"
       ]
     },
     {
@@ -63,18 +81,21 @@
         "GIT001",
         "NOCMT001",
         "NOHASH001",
+        "NOMOCK001",
+        "PARAM001",
         "RUFF001",
         "SEC001",
-        "TEST001",
         "UV001"
       ]
     },
     {
-      "case": "self_check",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "case": "self_check_accept",
+      "command": "uv run --project D:\\Code\\lint agent-lint check . --accept --json",
       "exit_code": 0,
       "rule_ids": [
-        "DOC001"
+        "DOC001",
+        "DOC003",
+        "DOC004"
       ]
     }
   ]

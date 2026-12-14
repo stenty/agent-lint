@@ -1,5 +1,3 @@
-"""End-to-end test suite for agent-lint covering all rules, CLI modes, and self-check."""
-
 import json
 import subprocess
 import sys
@@ -12,9 +10,10 @@ ARTIFACTS_DIR = REPO_ROOT / "e2e" / "artifacts"
 EXPECTED_ERROR_RULES = {
     "UV001",
     "GIT001",
-    "TEST001",
+    "NOMOCK001",
     "NOHASH001",
     "NOCMT001",
+    "PARAM001",
     "AI001",
     "AI002",
     "AI003",
@@ -25,11 +24,10 @@ EXPECTED_ERROR_RULES = {
     "ACC002",
     "ACC003",
 }
-EXPECTED_WARN_RULES = {"COMPLEX001", "DOC001", "DOC002"}
+EXPECTED_WARN_RULES = {"COMPLEX001", "DOC001", "DOC002", "DOC003", "DOC004"}
 
 
 def _write(path: Path, content: str | bytes) -> None:
-    """Write text or binary content to path, creating parent directories."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(content, bytes):
         path.write_bytes(content)
@@ -38,7 +36,6 @@ def _write(path: Path, content: str | bytes) -> None:
 
 
 def _git_init(repo: Path) -> None:
-    """Initialize a Git repository in the fixture directory."""
     repo.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         ["git", "init"],
@@ -51,7 +48,6 @@ def _git_init(repo: Path) -> None:
 
 
 def _run_cli(args: list[str], cwd: Path) -> dict[str, object]:
-    """Execute agent-lint via uv run and capture command, exit code, stdout, and parsed JSON."""
     cmd = ["uv", "run", "--project", str(REPO_ROOT), "agent-lint", *args]
     proc = subprocess.run(
         cmd,
@@ -77,7 +73,6 @@ def _run_cli(args: list[str], cwd: Path) -> dict[str, object]:
 
 
 def _create_compliant_repo(root: Path) -> None:
-    """Build a fully compliant repository fixture."""
     _git_init(root)
     _write(root / ".gitignore", ".venv/\n__pycache__/\n.env\n*.pyc\n.ruff_cache/\n")
     _write(
@@ -88,24 +83,74 @@ def _create_compliant_repo(root: Path) -> None:
     _write(
         root / "src" / "app.py",
         "#!/usr/bin/env python3\n"
-        '"""Sample compliant Python module."""\n'
         "\n"
         "\n"
-        "def greet(name: str) -> str:\n"
-        '    """Return greeting without triggering comment false positives."""\n'
+        "class Greeter:\n"
+        '    def __init__(self, prefix: str = "Hello") -> None:\n'
+        "        self.prefix = prefix\n"
+        "\n"
+        "\n"
+        "def _format_name(name: str) -> str:\n"
+        "    return name.strip()\n"
+        "\n"
+        "\n"
+        'def greet(name: str, prefix: str = "Hello") -> str:\n'
+        "    # WHY: keep marker literal to verify string scanning skips literals\n"
         '    marker = "#not-a-comment"\n'
         '    url = "https://example.com"\n'
-        '    return f"Hello {name} ({marker}, {url})"\n',
+        "    cleaned = _format_name(name)\n"
+        '    return f"{prefix} {cleaned} ({marker}, {url})"\n',
     )
-    _write(root / "web" / "app.js", 'const endpoint = "https://example.com";\nconsole.log(endpoint);\n')
+    _write(
+        root / "tests" / "test_integration.py",
+        "import unittest\n"
+        "\n"
+        "from src.app import Greeter, greet\n"
+        "\n"
+        "\n"
+        "class TestIntegration(unittest.TestCase):\n"
+        "    def test_greet(self) -> None:\n"
+        '        greeter = Greeter("Hi")\n'
+        '        self.assertIn("Hi", greet("world", greeter.prefix))\n',
+    )
+    _write(
+        root / "web" / "app.js",
+        "// WHY: preserve endpoint constant for E2E smoke test\n"
+        'const endpoint = "https://example.com";\n'
+        "console.log(endpoint);\n",
+    )
     _write(root / "scripts" / "run.sh", "#!/usr/bin/env bash\nuv run python src/app.py\n")
     _write(root / "e2e" / "artifacts" / "result.txt", "e2e ok\n")
-    _write(root / "doc" / "report.md", "# 阶段报告\n\n**核心结论**：功能全部跑通。\n")
+    _write(root / "doc" / "report.md", "# 阶段报告\n\n**核心结论**：功能全部通过。\n")
     _write(root / "doc" / "progress.puml", "@startuml\nAlice -> Bob: Done\n@enduml\n")
 
 
+def _create_compliant_non_python_repo(root: Path) -> None:
+    _git_init(root)
+    _write(root / ".gitignore", "node_modules/\ndist/\n.env\n")
+    _write(root / "cmd" / "main.go", "// WHY: minimal entry point for non-python fixture\npackage main\n")
+    _write(root / "web" / "app.ts", "export const appName = 'demo';\n")
+    _write(root / "web" / "helper.ts", "export function add(a: number, b: number): number {\n  return a + b;\n}\n")
+    _write(
+        root / "scripts" / "gen.py",
+        '#!/usr/bin/env python3\n# WHY: auxiliary generator script under 50 percent of source files\nprint("ok")\n',
+    )
+
+
+def _create_violating_non_python_repo(root: Path) -> None:
+    _git_init(root)
+    _write(root / ".gitignore", "node_modules/\ndist/\n.env\n")
+    _write(
+        root / "web" / "service.ts",
+        "// plain non-why comment\n"
+        'jest.mock("./client");\n'
+        'const dataDir = "/home/' + 'alice/app";\n'
+        "export const pathRef = dataDir;\n",
+    )
+    _write(root / "cmd" / "main.go", "package main\n")
+
+
 def _create_warning_repo(root: Path) -> None:
-    """Build a fixture that has zero errors and triggers all Warning rules."""
     _git_init(root)
     _write(root / ".gitignore", ".venv/\n__pycache__/\n.env\n*.pyc\n.ruff_cache/\n")
     _write(
@@ -116,11 +161,7 @@ def _create_warning_repo(root: Path) -> None:
     body_lines = "\n".join(f"    total += {i}" for i in range(62))
     _write(
         root / "src" / "complex_mod.py",
-        '"""Module with overly complex function."""\n'
-        "\n"
-        "\n"
         "def deep_and_long(flag: bool) -> int:\n"
-        '    """Trigger complexity warnings without lint errors."""\n'
         "    total = 0\n"
         "    if flag:\n"
         "        for i in range(3):\n"
@@ -131,13 +172,18 @@ def _create_warning_repo(root: Path) -> None:
         f"{body_lines}\n"
         "    return total\n",
     )
-    _write(root / "doc" / "notes.md", "# 设计说明\n\n我们需要进行一次全面改造，作为后续基础。\n")
+    _write(
+        root / "doc" / "notes.md",
+        "# 设计说明\n\n"
+        "我们需要进行一次改造，作为后续基础。\n"
+        "这是原型，不是正式版。\n"
+        "该结果仅供参考，不能证明服务稳定。\n",
+    )
     filler = "\n".join(f"第 {i} 行说明文字。" for i in range(1, 20))
     _write(root / "doc" / "report_draft.md", f"# 阶段汇报\n\n{filler}\n")
 
 
 def _write_violating_code_files(root: Path) -> None:
-    """Populate violating source files across Python and other languages."""
     secret_val = "sk" + "-testsecret123456"
     win_path = "C:\\" + "Users\\alice\\secret.txt"
     posix_path = "/home/" + "alice/app"
@@ -146,11 +192,17 @@ def _write_violating_code_files(root: Path) -> None:
     c3 = ">" * 7 + " branch"
     _write(
         root / "src" / "bad_py.py",
-        "import os\n"
+        '"""Forbidden module docstring."""\n'
+        "\n"
         "import hashlib\n"
         "\n"
         f'SECRET = "{secret_val}"\n'
         f'LOCAL_PATH = r"{win_path}"\n'
+        "\n"
+        "\n"
+        "def _internal_default(x: int = 1) -> int:\n"
+        "    return x\n"
+        "\n"
         "\n"
         "def bad_func():\n"
         "    x=1+2\n"
@@ -165,20 +217,29 @@ def _write_violating_code_files(root: Path) -> None:
         "        ...\n"
         "    raise NotImplementedError\n",
     )
-    _write(root / "src" / "commented.py", "x = 1  # ordinary comment\ny = 2  # type: ignore\n")
+    _write(
+        root / "src" / "mock_py.py",
+        "from unittest import mock\n"
+        "from unittest.mock import MagicMock, patch\n"
+        "\n"
+        "\n"
+        "def test_with_mock(mocker):\n"
+        "    fake = MagicMock()\n"
+        '    with patch("os.getcwd"):\n'
+        "        return mocker, mock, fake\n",
+    )
+    _write(root / "src" / "commented.py", "x = 1  # ordinary comment\ny = 2  # type: ignore\nz = 3  # WHY:\n")
     _write(root / "src" / "conflict.js", f"{c1}\nconst a = 1;\n{c2}\nconst a = 2;\n{c3}\n")
     _write(root / "web" / "app.js", f'// js comment\nconst p = "{posix_path}";\n')
     _write(root / "web" / "app.ts", "/* ts comment */\nexport const v = 1;\n")
-    _write(root / "cmd" / "main.go", "// go comment\npackage main\n")
+    _write(root / "cmd" / "main.go", "// go comment\npackage main\n// WHY: keep call\nvar _ = gomock.NewController\n")
     _write(root / "scripts" / "setup.sh", "#!/usr/bin/env bash\n# shell comment\npip install requests\n")
     _write(root / "db" / "query.sql", "-- sql comment\nSELECT 1;\n")
     _write(root / "web" / "index.html", "<!-- html comment -->\n<div>hi</div>\n")
-    _write(root / "tests" / "unit" / "test_sample.py", "import unittest\n")
-    _write(root / "web" / "app.spec.ts", "export const x = 1;\n")
+    _write(root / "web" / "app.spec.ts", 'jest.mock("./api");\nexport const x = 1;\n')
 
 
 def _create_violating_repo(root: Path) -> None:
-    """Build a fixture violating every Error-level and Accept-level rule."""
     _git_init(root)
     _write(root / "requirements.txt", "requests==2.32.0\n")
     _write(root / ".env", "TOKEN=dummy\n")
@@ -198,7 +259,6 @@ def _create_violating_repo(root: Path) -> None:
 
 
 def _extract_rule_ids(result: dict[str, object]) -> set[str]:
-    """Extract set of rule_ids from a JSON CLI run."""
     payload = result["json"]
     if not isinstance(payload, dict):
         return set()
@@ -209,7 +269,6 @@ def _extract_rule_ids(result: dict[str, object]) -> set[str]:
 
 
 def _extract_nocmt_suffixes(result: dict[str, object]) -> set[str]:
-    """Extract file suffixes flagged by NOCMT001."""
     payload = result["json"]
     if not isinstance(payload, dict):
         return set()
@@ -224,7 +283,6 @@ def _extract_nocmt_suffixes(result: dict[str, object]) -> set[str]:
 
 
 def _extract_path_rules(result: dict[str, object]) -> set[tuple[str, str]]:
-    """Extract (path, rule_id) pairs from a JSON CLI run."""
     payload = result["json"]
     if not isinstance(payload, dict):
         return set()
@@ -235,7 +293,6 @@ def _extract_path_rules(result: dict[str, object]) -> set[tuple[str, str]]:
 
 
 def _verify_compliant_and_init(compliant_dir: Path, runs: list[dict[str, object]]) -> list[str]:
-    """Run checks and init assertions on the compliant fixture."""
     failures: list[str] = []
     res_check = _run_cli(["check", ".", "--json"], compliant_dir)
     runs.append({"case": "compliant_check", **res_check})
@@ -272,12 +329,32 @@ def _verify_compliant_and_init(compliant_dir: Path, runs: list[dict[str, object]
     return failures
 
 
+def _verify_non_python_fixtures(
+    non_py_ok_dir: Path,
+    non_py_bad_dir: Path,
+    runs: list[dict[str, object]],
+) -> list[str]:
+    failures: list[str] = []
+    res_ok = _run_cli(["check", ".", "--json"], non_py_ok_dir)
+    runs.append({"case": "compliant_non_python_check", **res_ok})
+    ok_rules = _extract_rule_ids(res_ok)
+    if res_ok["exit_code"] != 0 or ok_rules:
+        failures.append(f"compliant_non_python_check failed: exit={res_ok['exit_code']} rules={sorted(ok_rules)}")
+
+    res_bad = _run_cli(["check", ".", "--json"], non_py_bad_dir)
+    runs.append({"case": "violating_non_python_check", **res_bad})
+    bad_rules = _extract_rule_ids(res_bad)
+    expected_bad = {"NOCMT001", "NOMOCK001", "AI003"}
+    if res_bad["exit_code"] != 1 or not expected_bad.issubset(bad_rules) or "UV001" in bad_rules:
+        failures.append(f"violating_non_python_check mismatch: exit={res_bad['exit_code']} rules={sorted(bad_rules)}")
+    return failures
+
+
 def _verify_warning_and_violating(
     warn_dir: Path,
     bad_dir: Path,
     runs: list[dict[str, object]],
 ) -> list[str]:
-    """Run assertions on warning-only and violating fixtures plus self-check."""
     failures: list[str] = []
     res_warn = _run_cli(["check", ".", "--json"], warn_dir)
     runs.append({"case": "warning_check", **res_warn})
@@ -298,27 +375,31 @@ def _verify_warning_and_violating(
         failures.append(f"NOCMT001 missing languages: {sorted(expected_suffixes - got_suffixes)}")
 
     expected_pairs = {
+        ("src/bad_py.py", "NOCMT001"),
+        ("src/bad_py.py", "PARAM001"),
         ("src/bad_py.py", "AI001"),
         ("src/bad_py.py", "AI002"),
         ("src/bad_py.py", "AI003"),
         ("src/bad_py.py", "NOHASH001"),
+        ("src/mock_py.py", "NOMOCK001"),
+        ("web/app.spec.ts", "NOMOCK001"),
+        ("cmd/main.go", "NOMOCK001"),
         ("src/conflict.js", "AI002"),
     }
     missing_pairs = expected_pairs - _extract_path_rules(res_bad)
     if missing_pairs:
         failures.append(f"violating_accept missing path rules: {sorted(missing_pairs)}")
 
-    res_self = _run_cli(["check", ".", "--json"], REPO_ROOT)
-    runs.append({"case": "self_check", **res_self})
+    res_self = _run_cli(["check", ".", "--accept", "--json"], REPO_ROOT)
+    runs.append({"case": "self_check_accept", **res_self})
     self_payload = res_self["json"]
     self_errors = self_payload.get("error_count") if isinstance(self_payload, dict) else -1
     if res_self["exit_code"] != 0 or self_errors != 0:
-        failures.append(f"self_check failed: exit={res_self['exit_code']} errors={self_errors}")
+        failures.append(f"self_check_accept failed: exit={res_self['exit_code']} errors={self_errors}")
     return failures
 
 
 def _write_artifacts(runs: list[dict[str, object]], failures: list[str]) -> None:
-    """Persist verifiable JSON and Markdown artifacts under e2e/artifacts/."""
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     report = {
         "status": "PASS" if not failures else "FAIL",
@@ -352,18 +433,22 @@ def _write_artifacts(runs: list[dict[str, object]], failures: list[str]) -> None
 
 
 def main() -> int:
-    """Run all end-to-end tests and emit verifiable artifacts."""
     runs: list[dict[str, object]] = []
     with tempfile.TemporaryDirectory(prefix="agent_lint_e2e_") as tmp_dir:
         tmp_root = Path(tmp_dir)
         compliant_dir = tmp_root / "compliant_repo"
+        non_py_ok_dir = tmp_root / "compliant_non_python_repo"
+        non_py_bad_dir = tmp_root / "violating_non_python_repo"
         warn_dir = tmp_root / "warning_repo"
         bad_dir = tmp_root / "violating_repo"
         _create_compliant_repo(compliant_dir)
+        _create_compliant_non_python_repo(non_py_ok_dir)
+        _create_violating_non_python_repo(non_py_bad_dir)
         _create_warning_repo(warn_dir)
         _create_violating_repo(bad_dir)
 
         failures = _verify_compliant_and_init(compliant_dir, runs)
+        failures.extend(_verify_non_python_fixtures(non_py_ok_dir, non_py_bad_dir, runs))
         failures.extend(_verify_warning_and_violating(warn_dir, bad_dir, runs))
 
     _write_artifacts(runs, failures)
