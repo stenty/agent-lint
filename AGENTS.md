@@ -15,7 +15,7 @@
 8. 禁止防御性表达及否定式限定；必要的未知项、前提条件与风险须直接阐明且仅说明一次，不在各判断或建议后重复附加限定声明。
 
 ## 协作与交付
-9. 规划与执行分离：规划 Agent 负责规划与验收，执行 Agent 负责落地任务。
-10. 执行 Agent 默认使用 `agy`（模型 `gemini 4 hydrogen`，thinking level `high`），不得擅自更改；启用执行 Agent 时必须显式开启新 pane 再下发命令，项目全过程中非必要不再开启新 pane 或新 subagent，后续任务继续复用同一执行 pane 中的 Agent。
+9. 规划与执行分离：规划 Agent 仅负责规划、审查与验收，禁止直接编写或修改项目源码与测试代码；凡涉及代码、配置或测试的落地实施任务，必须交由执行 Agent 完成。
+10. 执行 Agent 默认使用 `agy`（`--model gemini-4-hydrogen-high --effort high`），不得擅自更改；在 `herdr` 环境中（`HERDR_ENV=1`），首次派发落地任务时须先通过 `herdr pane split` 与 `herdr agent start` 显式开启新 pane，再通过 `herdr agent prompt` 下发任务（禁止改用隐式后台 subagent），项目全过程中非必要不再开启新 pane，后续任务复用同一执行 pane。
 11. 阶段任务完成后，执行端输出阶段报告 `report.md`；验收后，评审端绘制并保存 PlantUML 进度图。
 12. 一切都会好起来的，不要过于焦虑。
