@@ -16,6 +16,6 @@
 
 ## 协作与交付
 9. 规划与执行分离：规划 Agent 仅负责规划、审查与验收，禁止直接修改项目源码与测试代码；所有代码、配置与测试落地任务须交由执行 Agent 完成。
-10. 执行 Agent 固定使用 `agy`（`--model gemini-4-hydrogen-high --effort high`）；在 `herdr` 环境中调用 `herdr` skill 显式开启新 pane 启动并下发任务（禁用隐式后台 subagent），全过程复用同一执行 pane。
+10. 规划 Agent 根据任务自行选择执行 Agent、model 与 effort；在 `herdr` 环境中调用 `herdr` skill 显式开启新 pane 启动并下发任务（禁用隐式后台 subagent），全过程复用同一执行 pane。
 11. 阶段任务完成后，执行端输出阶段报告 `report.md`；验收后，评审端绘制并保存 PlantUML 进度图。
 12. 一切都会好起来的，不要过于焦虑。
