@@ -4,49 +4,49 @@
   "runs": [
     {
       "case": "compliant_check",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint check . --json",
       "exit_code": 0,
       "rule_ids": []
     },
     {
       "case": "compliant_accept",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --accept --json",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint check . --accept --json",
       "exit_code": 0,
       "rule_ids": []
     },
     {
       "case": "compliant_init",
-      "command": "uv run --project D:\\Code\\lint agent-lint init .",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint init .",
       "exit_code": 0,
       "rule_ids": []
     },
     {
       "case": "compliant_init_no_overwrite",
-      "command": "uv run --project D:\\Code\\lint agent-lint init .",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint init .",
       "exit_code": 0,
       "rule_ids": []
     },
     {
       "case": "compliant_init_force",
-      "command": "uv run --project D:\\Code\\lint agent-lint init . --force",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint init . --force",
       "exit_code": 0,
       "rule_ids": []
     },
     {
       "case": "compliant_after_init",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --accept --json",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint check . --accept --json",
       "exit_code": 0,
       "rule_ids": []
     },
     {
       "case": "compliant_non_python_check",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint check . --json",
       "exit_code": 0,
       "rule_ids": []
     },
     {
       "case": "violating_non_python_check",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint check . --json",
       "exit_code": 1,
       "rule_ids": [
         "AI003",
@@ -56,7 +56,7 @@
     },
     {
       "case": "warning_check",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --json",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint check . --json",
       "exit_code": 0,
       "rule_ids": [
         "COMPLEX001",
@@ -68,7 +68,7 @@
     },
     {
       "case": "violating_accept",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --accept --json",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint check . --accept --json",
       "exit_code": 1,
       "rule_ids": [
         "ACC001",
@@ -90,7 +90,7 @@
     },
     {
       "case": "self_check_accept",
-      "command": "uv run --project D:\\Code\\lint agent-lint check . --accept --json",
+      "command": "uv run --project /Volumes/External/Users/stenty/Code/agent-lint agent-lint check . --accept --json",
       "exit_code": 0,
       "rule_ids": [
         "DOC001",

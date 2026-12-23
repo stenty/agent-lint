@@ -10,9 +10,13 @@ from agent_lint.models import ScanContext, Violation
 
 def _find_ruff_bin() -> str | None:
     exe_name = "ruff.exe" if os.name == "nt" else "ruff"
-    sibling = Path(sys.executable).resolve().with_name(exe_name)
-    if sibling.is_file():
-        return str(sibling)
+    # WHY: POSIX 虚拟环境的 sys.executable 常为指向底层 python 的软链，先查未 resolve 的同目录避免跳出 venv/bin。
+    venv_sibling = Path(sys.executable).with_name(exe_name)
+    if venv_sibling.is_file():
+        return str(venv_sibling)
+    resolved_sibling = Path(sys.executable).resolve().with_name(exe_name)
+    if resolved_sibling.is_file():
+        return str(resolved_sibling)
     return shutil.which("ruff")
 
 

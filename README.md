@@ -19,6 +19,12 @@ uv tool install pre-commit
 uv tool upgrade agent-lint
 ```
 
+本机开发调试 `agent-lint` 时，可在仓库根目录使用可编辑安装，规则修改后全局即时生效：
+
+```powershell
+uv tool install --editable . --force
+```
+
 > 说明：只装好 `agent-lint` 不会自动拦截代码，必须按第二节在目标项目中挂上 `pre-commit` 或 CI 才会强制拦截。
 
 ---
@@ -32,8 +38,8 @@ uv tool upgrade agent-lint
 git init
 ```
 
-### 2. 复制根指令（让 AI Agent 主动自检）
-把本仓库的 `AGENTS.md` 复制到目标项目根目录。AI Agent 写完代码后会按要求先跑 `agent-lint check`，不必等到提交被打回再返工。
+### 2. 全局根指令（集中托管）
+全局 `AGENTS.md` 集中托管于本地 `agents` 仓库，并通过软链分发至各 Agent CLI，目标项目无需重复复制 `AGENTS.md`。
 
 ### 3. 开启本地提交硬拦截（推荐）
 生成钩子配置并激活 Git `pre-commit`：
@@ -44,7 +50,8 @@ pre-commit install
 ```
 
 - `agent-lint init .` 会生成 `.pre-commit-config.yaml` 与 `.github/workflows/agent-lint.yml`（文件已存在时默认跳过，加 `--force` 才覆盖）。
-- 激活后，每次 `git commit` 自动触发 `agent-lint check .`，存在 Error 直接拦截提交。
+- `.pre-commit-config.yaml` 配合 `pre-commit install` 在本地执行 `git commit` 时直接触发 `agent-lint check .`，存在 Error 直接拦截提交，**纯本地 Git 仓库与云端仓库均有效**。
+- `.github/workflows/agent-lint.yml` 仅在推送至 GitHub 时生效，纯本地 Git 仓库无需保留 `.github/` 目录。
 
 ### 4. 非 Python 项目复用说明
 - 目标项目为 Go、TypeScript、Rust、Java 等非 Python 项目时，通过全局安装的 `agent-lint` 直接运行 `agent-lint check .` 与 `pre-commit` 即可。
@@ -97,7 +104,7 @@ pre-commit install
 
 ---
 
-## 五、本仓库维护与文档索引
+## 五、本仓库维护与自检
 
 在本仓库修改规则后，运行端到端验证与自检：
 
@@ -106,12 +113,3 @@ uv sync
 uv run python e2e/run_e2e.py
 uv run agent-lint check . --accept
 ```
-
-相关文档：
-- `doc/what-is-lint.md`：Lint 概念与原理科普
-- `doc/amend00.md`：编码与写作修订规范
-- `doc/plan-agent-lint.md`：阶段一架构与规则规格书
-- `doc/plan-stage2.md`：阶段二改造规划书
-- `doc/report-stage1.md`：阶段一报告
-- `doc/report-stage2.md`：阶段二报告
-- `doc/progress.puml`：项目进度图
